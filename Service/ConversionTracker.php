@@ -151,7 +151,12 @@ final readonly class ConversionTracker
         }
 
         $session->set(self::CHECKOUT_STARTED_SESSION_KEY, 1);
-        $this->queueVisitorEvent($request, self::INITIATE_CHECKOUT);
+
+        $eventId = bin2hex(random_bytes(16));
+
+        $this->queueVisitorEvent($request, self::INITIATE_CHECKOUT, eventId: $eventId);
+
+        $this->pixelEventIds->remember(self::INITIATE_CHECKOUT, $eventId);
     }
 
     public function trackRegistration(Customer $customer): void

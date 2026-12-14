@@ -38,7 +38,7 @@ In the back office, module configuration page:
 | PageView | every HTML page of the shop answering a GET (not the back office, the API, an XHR, a Turbo frame or a live component) | no |
 | ViewContent | a product page displayed (`_view` is `product` and `product_id` is set), once per display, never for a live component or an XHR | yes, see below |
 | AddToCart | a product added to the cart (`CART_ADDITEM`), with the added quantity; not for a product offered by a coupon | yes, see below |
-| InitiateCheckout | a delivery address chosen (`CART_SET_DELIVERY_ADDRESS`), once per visit until an order is placed | no |
+| InitiateCheckout | a delivery address chosen (`CART_SET_DELIVERY_ADDRESS`), once per visit until an order is placed | yes, see below |
 | CompleteRegistration | an account created from the front office (`CREATE_CUSTOMER_MINIMAL`, `CUSTOMER_CREATEACCOUNT`) | no |
 | Purchase | an order reaching the paid status | the order reference |
 
@@ -84,6 +84,11 @@ The theme gets the identifier of the last AddToCart sent by the server with the 
 `meta_conversions_api_event_id('AddToCart')` (read once, null when none is waiting) and passes it as `eventID` to
 the pixel, so that Meta counts the conversion once. Purchase uses the order reference.
 
+InitiateCheckout works the same way with `meta_conversions_api_event_id('InitiateCheckout')`: the identifier is
+remembered only when the server event is queued (the first delivery address chosen of a visit, with consent), and
+read once by the page that follows. `null` means no server event was sent, so the pixel has nothing to deduplicate
+against.
+
 ViewContent works the same way with `meta_conversions_api_event_id('ViewContent')`, but the identifier belongs to the
 page display: call it while the product page is rendered, it is the one the server event of that page carries
 (the same value on every call of the request, so the theme may read it more than once).
@@ -108,6 +113,8 @@ Nothing leaves the machine: the Conversions API is replaced by a mock.
 
 ## Changes in 3.2.0
 
+- InitiateCheckout carries an identifier shared with the pixel (`meta_conversions_api_event_id('InitiateCheckout')`), as
+  AddToCart does; it is `null` when no event was sent.
 - The click identifier (`fbc`) is sent only when it is well formed and at most 90 days old: Meta flags older ones as
   expired. The age is checked again when the event is sent, so a value frozen on an order that has expired since is
   left out of Purchase. The event is sent without it, never held back.
